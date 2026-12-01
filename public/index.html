@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>ShiftLog - voice factory log</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">ShiftLog</div>
+    <div class="chips">
+      <span id="chip-engine" class="chip">…</span>
+      <span id="chip-pending" class="chip warn" hidden>0 pending</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="operator">Operator</button>
+    <button class="tab" data-tab="supervisor">Supervisor</button>
+    <button class="tab" data-tab="owner">Owner</button>
+    <button class="tab" data-tab="test">Test</button>
+  </nav>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- OPERATOR -->
+  <main id="tab-operator" class="panel active">
+    <div class="row">
+      <label>Name
+        <select id="op-select"></select>
+      </label>
+      <label>Language
+        <select id="lang-select"></select>
+      </label>
+    </div>
+
+    <section id="result-card" class="card" hidden>
+      <div class="transcript" id="r-transcript"></div>
+      <div class="cells">
+        <div class="cell"><span>Machine</span><b id="r-machine">-</b></div>
+        <div class="cell"><span>Work</span><b id="r-action">-</b></div>
+        <div class="cell"><span>Result</span><b id="r-outcome">-</b></div>
+      </div>
+      <div class="readback" id="r-readback"></div>
+      <div class="yesno" id="yesno" hidden>
+        <button id="btn-yes" class="big yes">✔ <span id="lbl-yes">Yes</span></button>
+        <button id="btn-no" class="big no">✖ <span id="lbl-no">No</span></button>
+      </div>
+    </section>
+
+    <div id="status" class="status">Tap the button and speak</div>
+    <div id="meter" class="meter" aria-hidden="true"></div>
+
+    <button id="speak" class="speak" aria-label="Speak">
+      <svg viewBox="0 0 24 24" width="72" height="72" fill="currentColor" aria-hidden="true">
+        <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+      </svg>
+      <span id="speak-label">Speak</span>
+    </button>
+  </main>
+
+  <!-- SUPERVISOR -->
+  <main id="tab-supervisor" class="panel">
+    <div class="row between">
+      <h2>Today's entries</h2>
+      <button id="approve" class="btn">Approve shift</button>
+    </div>
+    <div id="sup-list" class="list"></div>
+  </main>
+
+  <!-- OWNER -->
+  <main id="tab-owner" class="panel">
+    <div class="row between">
+      <h2>Daily summary</h2>
+      <a id="wa-share" class="btn" target="_blank" rel="noopener">Share on WhatsApp</a>
+    </div>
+    <pre id="summary-text" class="summary"></pre>
+    <div id="owner-cards" class="grid"></div>
+    <h2>Machine history</h2>
+    <select id="hist-machine"></select>
+    <div id="timeline" class="timeline"></div>
+  </main>
+
+  <!-- TEST -->
+  <main id="tab-test" class="panel">
+    <h2>Test mode</h2>
+    <p class="hint">Run any utterance through the same pipeline without a microphone. Type text, tap a sample, or upload an audio file.</p>
+    <div id="samples" class="samples"></div>
+    <textarea id="test-text" rows="3" placeholder="e.g. Press char pe bearing change kiya, dedh ghanta laga, ab chal raha hai"></textarea>
+    <div class="row">
+      <button id="test-run" class="btn">Run extraction</button>
+      <button id="test-flow" class="btn alt">Run full voice flow</button>
+    </div>
+    <label class="file">Audio file (needs OPENAI_API_KEY)
+      <input type="file" id="test-audio" accept="audio/*">
+    </label>
+    <pre id="test-out" class="summary"></pre>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

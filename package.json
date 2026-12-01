@@ -1,0 +1,12 @@
+{
+  "name": "shiftlog",
+  "version": "0.1.0",
+  "description": "Voice-first factory shift log: workers speak, the system captures structured records.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/extractor.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

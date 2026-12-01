@@ -1,0 +1,18 @@
+services:
+  shiftlog:
+    build: .
+    ports:
+      - "3000:3000"
+    # Optional: values come from .env if it exists. The app starts fine without it.
+    environment:
+      PORT: "3000"
+      TZ: "Asia/Kolkata"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4o-mini}"
+      OPENAI_STT_MODEL: "${OPENAI_STT_MODEL:-whisper-1}"
+    volumes:
+      - shiftlog-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  shiftlog-data:
