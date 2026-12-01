@@ -15,6 +15,10 @@ Optional: copy `.env.example` to `.env` and set `OPENAI_API_KEY` to switch on Wh
 
 Without Docker: `node server.js` (Node 20+, no dependencies).
 
+### Cloudflare Workers
+
+`wrangler.jsonc` deploys the app as a Worker: `public/` is served as static assets, and `/api/*` runs in `worker.mjs`, which keeps the shift log in a Durable Object (it survives restarts and redeploys). Deploy with `npx wrangler deploy`, or connect the GitHub repo in the Cloudflare dashboard (Workers Builds) so every push to `main` deploys. To turn on OpenAI features there, run `npx wrangler secret put OPENAI_API_KEY`. Try it locally with `npx wrangler dev`.
+
 ## What's in the box
 
 | Tab | For | What it does |
@@ -44,11 +48,14 @@ Without Docker: `node server.js` (Node 20+, no dependencies).
 
 ## Files
 
-- `server.js` - HTTP server and JSON API
+- `server.js` - Node HTTP server (static files + API)
+- `worker.mjs`, `wrangler.jsonc` - the same app on Cloudflare Workers, data in a Durable Object
+- `lib/api.js` - JSON API routes, shared by both
 - `lib/extractor.js` - multilingual rule-based extraction and validation
 - `lib/llm.js` - optional OpenAI speech-to-text and extraction
 - `lib/i18n.js` - spoken read-back and prompts per language
-- `lib/store.js` - JSON-file store, corrections, daily summary
+- `lib/store-core.js` - entries, corrections, daily summary
+- `lib/store.js` - saves the store to a JSON file (Node)
 - `lib/data.js` - machines, operators, seed history
 - `public/` - the mobile-first web app
 - `test/extractor.test.js` - `node test/extractor.test.js`

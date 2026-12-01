@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shiftlog",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  // nodejs_compat gives lib/*.js access to process.env (vars and secrets, e.g. OPENAI_API_KEY).
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SHIFTLOG_DB", "class_name": "ShiftLogDB" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ShiftLogDB"] }],
+  "vars": {
+    // Which calendar day counts as "today" for the supervisor and owner views.
+    "TZ": "Asia/Kolkata"
+  }
+}

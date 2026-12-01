@@ -1,13 +1,12 @@
 'use strict';
-// ShiftLog server: static files + a small JSON API. No npm dependencies.
+// ShiftLog Node server: static files + the JSON API in lib/api.js. No npm dependencies.
+// On Cloudflare, worker.mjs serves the same API instead.
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { MACHINES, OPERATORS, LANGS } = require('./lib/data');
-const { PROMPTS } = require('./lib/i18n');
-const { extract } = require('./lib/extractor');
-const { hasKey, llmExtract, transcribe } = require('./lib/llm');
+const { hasKey } = require('./lib/llm');
+const { handle } = require('./lib/api');
 const store = require('./lib/store');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -37,84 +36,19 @@ function readBody(req, limit = 12 * 1024 * 1024) {
   });
 }
 
-const readJson = async (req) => {
-  const buf = await readBody(req);
-  return buf.length ? JSON.parse(buf.toString('utf8')) : {};
-};
-
-async function runExtract(text, lang) {
-  const language = LANGS[lang] ? lang : 'hi';
-  if (hasKey()) {
-    try {
-      const rec = await llmExtract(text, language);
-      if (rec) return rec;
-    } catch (err) {
-      const rec = extract(text, { lang: language, aliases: store.aliasMap() });
-      rec.engine = `rules (llm failed: ${err.message})`;
-      return rec;
-    }
-  }
-  return extract(text, { lang: language, aliases: store.aliasMap() });
-}
-
 async function api(req, res, url) {
-  const { pathname, searchParams } = url;
-  const method = req.method;
-
-  if (pathname === '/healthz') return send(res, 200, { ok: true });
-
-  if (pathname === '/api/config' && method === 'GET') {
-    return send(res, 200, {
-      key_set: hasKey(),
-      stt: hasKey() ? 'openai' : 'browser',
-      extraction: hasKey() ? 'openai' : 'rules',
-      note: hasKey() ? null : 'key not set: using browser speech recognition and the built-in rule-based extractor',
-      languages: LANGS,
-      prompts: PROMPTS,
-    });
-  }
-  if (pathname === '/api/machines' && method === 'GET') return send(res, 200, MACHINES);
-  if (pathname === '/api/operators' && method === 'GET') return send(res, 200, OPERATORS);
-
-  if (pathname === '/api/extract' && method === 'POST') {
-    const body = await readJson(req);
-    if (!body.transcript || !String(body.transcript).trim()) return send(res, 400, { error: 'transcript_required' });
-    return send(res, 200, await runExtract(String(body.transcript), body.language));
-  }
-
-  if (pathname === '/api/transcribe' && method === 'POST') {
-    if (!hasKey()) return send(res, 501, { error: 'key_not_set', message: 'OPENAI_API_KEY is not set. Use browser speech recognition or type the text in Test mode.' });
-    const audio = await readBody(req);
-    if (!audio.length) return send(res, 400, { error: 'empty_audio' });
-    try {
-      const text = await transcribe(audio, req.headers['content-type'] || 'audio/webm', searchParams.get('lang') || 'hi');
-      return send(res, 200, { text });
-    } catch (err) {
-      return send(res, 502, { error: 'transcription_failed', message: err.message });
-    }
-  }
-
-  if (pathname === '/api/entries' && method === 'GET') {
-    return send(res, 200, store.list({ machine: searchParams.get('machine'), day: searchParams.get('day') }));
-  }
-  if (pathname === '/api/entries' && method === 'POST') {
-    const body = await readJson(req);
-    return send(res, 201, store.add(body));
-  }
-  const entryMatch = pathname.match(/^\/api\/entries\/([\w-]+)$/);
-  if (entryMatch && method === 'PATCH') {
-    const updated = store.update(entryMatch[1], await readJson(req));
-    return updated ? send(res, 200, updated) : send(res, 404, { error: 'not_found' });
-  }
-  if (pathname === '/api/approve' && method === 'POST') return send(res, 200, { approved: store.approveToday() });
-  if (pathname === '/api/corrections' && method === 'POST') {
-    const body = await readJson(req);
-    const c = store.addCorrection(body.heard, body.meant);
-    return c ? send(res, 201, c) : send(res, 400, { error: 'invalid_correction' });
-  }
-  if (pathname === '/api/summary' && method === 'GET') return send(res, 200, store.summary());
-
-  return send(res, 404, { error: 'not_found' });
+  const { status, body } = await handle({
+    method: req.method,
+    pathname: url.pathname,
+    searchParams: url.searchParams,
+    contentType: req.headers['content-type'],
+    json: async () => {
+      const buf = await readBody(req);
+      return buf.length ? JSON.parse(buf.toString('utf8')) : {};
+    },
+    bytes: () => readBody(req),
+  }, store);
+  send(res, status, body);
 }
 
 function serveStatic(req, res, pathname) {
